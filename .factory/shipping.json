@@ -1,0 +1,7 @@
+[
+  {"input": 7500, "expected": "free"},
+  {"input": 4999, "expected": "paid"},
+  {"input": -1, "expected": "invalid"},
+  {"input": true, "expected": "invalid"},
+  {"input": 5000, "expected": "free"}
+]
