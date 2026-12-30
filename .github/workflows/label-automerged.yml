@@ -1,0 +1,34 @@
+name: Label native auto-merges
+
+on:
+  pull_request_target:
+    types: [closed]
+
+permissions:
+  pull-requests: read
+  issues: write
+
+jobs:
+  label:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Use only GitHub metadata. Never check out or run the PR's code.
+      - name: Add automerged after native auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.number }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          result=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          eligible=$(jq --arg sha "$MERGE_SHA" '
+            .merged == true and .merge_commit_sha == $sha and $sha != "" and
+            (.auto_merge.enabled_by.id | type == "number") and
+            all(.labels[]; .name != "automerged")
+          ' <<< "$result")
+          if [[ "$eligible" == true ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" \
+              -f 'labels[]=automerged' --silent
+          fi
